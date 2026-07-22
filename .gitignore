@@ -1,0 +1,16 @@
+# Public release allowlist
+#
+# This repository publishes only the standalone browser application. Everything
+# else is local development state, board-specific data, source, or tooling and
+# must stay private unless it is explicitly allowed below.
+/*
+
+# Repository metadata shown with the release.
+!/.gitignore
+!/README.md
+!/LICENSE*
+
+# Complete static web release. This includes the vendored browser flasher and
+# the bootloader, partition table, and InkCanvas firmware images it installs.
+!/web/
+!/web/**

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>墨页工作室</title>
+  <link rel="stylesheet" href="/styles.css?v=038">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">墨</span><div><strong>墨页工作室</strong><small>296 × 152 横屏电子纸</small></div></div>
+    <div class="device-state"><span id="deviceDot" class="dot"></span><span id="deviceLabel">检查设备中</span></div>
+    <div class="top-actions">
+      <button id="backupEntry" class="button quiet">设备备份</button>
+      <button id="exportBtn" class="button quiet">导出项目</button>
+      <label class="button quiet file-button">导入项目<input id="importInput" type="file" accept="application/json"></label>
+      <button id="syncBtn" class="button primary">同步到设备</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="left-panel">
+      <h2>添加内容</h2>
+      <button id="addText" class="tool-row"><span class="tool-icon">T</span><span>文字</span></button>
+      <label class="tool-row file-button"><span class="tool-icon">▧</span><span>图片</span><input id="imageInput" type="file" accept="image/*"></label>
+      <button id="addRect" class="tool-row"><span class="tool-icon">□</span><span>矩形</span></button>
+      <button id="addLine" class="tool-row"><span class="tool-icon">—</span><span>分隔线</span></button>
+
+      <div class="section-head"><h2>画面</h2><button id="clearSlide" class="text-action danger">清空</button></div>
+      <p class="fixed-setting"><span>画布方向</span><b>横向 296 × 152 px</b></p>
+      <label class="check"><input id="screenFlip" type="checkbox" checked><span>屏幕旋转 180°</span></label>
+      <label class="field"><span>图像处理</span><select id="dither"><option value="threshold">清晰阈值</option><option value="bayer">有序抖动</option></select></label>
+      <label class="field"><span>黑白阈值 <output id="thresholdValue">148</output></span><input id="threshold" type="range" min="40" max="230" value="148"></label>
+      <label class="check"><input id="invert" type="checkbox"><span>反相显示</span></label>
+    </aside>
+
+    <section class="stage-area">
+      <div class="stage-toolbar">
+        <span id="slideName">页面 1</span>
+        <span class="hint">拖动定位 · 拖四角缩放 · 1 px 精度</span>
+        <button id="undoBtn" class="icon-button" title="撤销">↶</button>
+        <button id="redoBtn" class="icon-button" title="重做">↷</button>
+      </div>
+      <div id="stageShell" class="stage-shell">
+        <canvas id="editorCanvas" width="296" height="152"></canvas>
+      </div>
+      <div class="stage-status"><span>设备效果预览</span><span id="frameBytes">5,624 bytes · 1-bit</span></div>
+    </section>
+
+    <aside class="right-panel">
+      <div class="section-head"><h2>元素设置</h2><button id="deleteElement" class="text-action danger">删除</button></div>
+      <div id="emptyInspector" class="empty-state">选择画布中的元素进行编辑</div>
+      <div id="inspector" hidden>
+        <label id="textField" class="field"><span>内容</span><textarea id="propText" rows="3"></textarea></label>
+        <div class="field-grid">
+          <label class="field"><span>X（px）</span><input id="propX" type="number" min="0" step="1"></label>
+          <label class="field"><span>Y（px）</span><input id="propY" type="number" min="0" step="1"></label>
+          <label class="field"><span>宽（px）</span><input id="propW" type="number" min="1" step="1"></label>
+          <label class="field"><span>高（px）</span><input id="propH" type="number" min="1" step="1"></label>
+        </div>
+        <label id="fontField" class="field"><span>字号</span><input id="propFont" type="range" min="8" max="64"><output id="fontValue"></output></label>
+        <label id="aspectField" class="check"><input id="propAspect" type="checkbox"><span>锁定图片比例</span></label>
+        <label class="check"><input id="propFill" type="checkbox"><span>黑色填充</span></label>
+      </div>
+      <hr>
+      <h2>设备连接</h2>
+      <label class="field"><span>传输方式</span><select id="transportMode"><option value="usb">USB 直连（推荐）</option><option value="wifi">Wi-Fi / 局域网</option></select></label>
+      <div id="wifiTargetField" hidden><label class="field"><span>同步目标</span><input id="deviceUrl" type="url" value="http://192.168.4.1" placeholder="http://192.168.4.1"></label></div>
+      <div class="device-check">
+        <button id="testDeviceBtn" class="button quiet" type="button">测试连接</button>
+        <button id="wifiSetupBtn" class="button quiet" type="button">配置 Wi-Fi</button>
+        <span id="targetState" class="target-state" aria-live="polite">尚未检测</span>
+      </div>
+      <p id="transportHint" class="microcopy">图片、文字和轮播通过 USB 直接传输，不需要 Wi-Fi。</p>
+    </aside>
+  </main>
+
+  <section class="timeline">
+    <div class="timeline-head"><div><strong>轮播页面</strong><span id="playlistSummary">1 页</span></div><button id="addSlide" class="button quiet">＋ 新页面</button></div>
+    <div id="slideList" class="slide-list"></div>
+  </section>
+
+  <div id="wifiPanel" class="gate hidden" role="dialog" aria-modal="true" aria-labelledby="wifiTitle">
+    <div class="gate-dialog wifi-dialog">
+      <div class="dialog-head"><div><div class="step-tag">设备联网</div><h1 id="wifiTitle">连接常用 Wi-Fi</h1></div><button id="closeWifi" class="icon-button" aria-label="关闭">×</button></div>
+      <ol class="connect-steps">
+        <li><b>推荐：</b>保持电脑正常联网，通过已插入的 USB 配置</li>
+        <li>扫描并选择板子附近的 <b>2.4 GHz</b> Wi-Fi</li>
+        <li>保存后自动填写设备局域网地址；维护热点仍会保留</li>
+      </ol>
+      <div class="wifi-actions"><button id="wifiProbeBtn" class="button">检测 USB</button><button id="scanWifiBtn" class="button">USB 扫描</button><span id="wifiDeviceState" class="target-state">等待检测</span></div>
+      <label class="field"><span>网络名称</span><input id="wifiSsid" list="wifiNetworks" maxlength="32" autocomplete="off" placeholder="选择或输入 SSID"><datalist id="wifiNetworks"></datalist></label>
+      <label class="field"><span>密码</span><input id="wifiPassword" type="password" maxlength="64" autocomplete="new-password" placeholder="开放网络可留空"></label>
+      <label class="check compact"><input id="showWifiPassword" type="checkbox"><span>显示密码</span></label>
+      <div id="wifiResult" class="wifi-result" aria-live="polite"></div>
+      <button id="saveWifiBtn" class="button primary wide">通过 USB 保存并连接</button>
+      <p class="wifi-fallback">备用方式：连接 <b>InkCanvas-4088</b>（密码 <code>inkcanvas</code>）后，可用 <code>http://192.168.4.1</code>。该维护热点显示“无 Internet”是正常的。</p>
+    </div>
+  </div>
+
+  <div id="backupGate" class="gate" role="dialog" aria-modal="true">
+    <div class="gate-dialog">
+      <div class="step-tag">开始前的安全步骤</div>
+      <h1>先保存设备原始数据</h1>
+      <p>完整备份包含当前固件、联网配置和设备数据。完成备份后，设计器才会解锁。</p>
+      <div class="backup-facts"><span><b>设备</b> ESP32-C3</span><span><b>容量</b> 4 MB</span><span><b>预计</b> 约 40 秒</span></div>
+      <div id="backupProgress" class="progress" hidden><i></i><span>正在读取 Flash，请保持 USB 连接…</span></div>
+      <div id="backupResult" class="backup-result" hidden></div>
+      <button id="startBackup" class="button primary wide">连接设备并开始备份</button>
+      <button id="installFirmware" class="button primary wide" hidden>安装 InkCanvas USB 固件</button>
+      <div class="or"><span>或者</span></div>
+      <label class="button quiet wide file-button">验证已有 4 MB 备份<input id="backupInput" type="file" accept=".bin,application/octet-stream"></label>
+      <p id="backupError" class="error" aria-live="polite"></p>
+      <p class="microcopy">发布版支持 Chrome / Edge 直接操作 USB，无需安装 Python。首次安装后，日常传输不会再次改写固件。</p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="/device-serial.js"></script>
+  <script type="module" src="/app.js?v=038"></script>
+</body>
+</html>
