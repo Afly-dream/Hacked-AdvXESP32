@@ -131,6 +131,6 @@ idf.py -p COM5 flash
 | Firefox / Safari | ❌ 不支持 Web Serial |
 | Android Chrome | ⚠️ 可编辑，USB 连接不稳定 |
 
-## License
+## license
 
-私有项目，未公开发布。
+MIT
